@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mohoyek.anbargardani.data.remote.SqlSession
 import com.mohoyek.anbargardani.data.repository.CountRepository
 import com.mohoyek.anbargardani.data.repository.ProductRepository
 import com.mohoyek.anbargardani.data.repository.SettingsRepository
@@ -20,7 +21,8 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val countRepository: CountRepository,
-    private val productRepository: ProductRepository
+    private val productRepository: ProductRepository,
+    private val sqlSession: SqlSession
 ) : ViewModel() {
 
     val twoUnitMode: StateFlow<Boolean> = settingsRepository.twoUnitMode
@@ -49,6 +51,7 @@ class SettingsViewModel @Inject constructor(
             countRepository.clearAll()
             productRepository.clear()
             settingsRepository.clearAll()
+            sqlSession.clear()
             server = SettingsRepository.DEFAULT_SERVER
             onDone()
         }

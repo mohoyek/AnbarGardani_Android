@@ -5,15 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mohoyek.anbargardani.data.remote.SqlCredentials
+import com.mohoyek.anbargardani.data.remote.SqlServerClient
+import com.mohoyek.anbargardani.data.remote.SqlSession
 import com.mohoyek.anbargardani.data.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val sqlServerClient: SqlServerClient,
+    private val sqlSession: SqlSession
 ) : ViewModel() {
 
     var server by mutableStateOf(SettingsRepository.DEFAULT_SERVER)
@@ -77,31 +81,53 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             discovering = true
             error = null
-            delay(300)
-            databases = listOf("RAYNO__1", "RAYNO__Test", "master")
-            selectedDatabase = null
-            discovering = false
-            onFound(databases.size)
+            try {
+                val found = sqlServerClient.discoverDatabases(server.trim(), username.trim(), password)
+                databases = found
+                selectedDatabase = null
+                if (found.isEmpty()) {
+                    error = "دیتابیسی پیدا نشد"
+                } else {
+                    onFound(found.size)
+                }
+            } catch (e: Exception) {
+                databases = emptyList()
+                selectedDatabase = null
+                error = "خطا در کشف دیتابیس‌ها: ${describe(e)}"
+            } finally {
+                discovering = false
+            }
         }
     }
 
     fun login(onSuccess: () -> Unit) {
         val db = selectedDatabase ?: return
-        if (server.isBlank()) {
+        val host = server.trim()
+        val user = username.trim()
+        if (host.isBlank()) {
             error = "آدرس سرور را وارد کنید"
             return
         }
-        if (username.isBlank() || password.isBlank()) {
+        if (user.isBlank() || password.isBlank()) {
             error = "نام کاربری و رمز عبور را وارد کنید"
             return
         }
         viewModelScope.launch {
             loggingIn = true
             error = null
-            delay(200)
-            settingsRepository.saveLogin(server.trim(), db, username.trim())
-            loggingIn = false
-            onSuccess()
+            try {
+                sqlServerClient.verifyLogin(host, db, user, password)
+                settingsRepository.saveLogin(host, db, user)
+                sqlSession.save(SqlCredentials(host, db, user, password))
+                onSuccess()
+            } catch (e: Exception) {
+                error = "ورود ناموفق: ${describe(e)}"
+            } finally {
+                loggingIn = false
+            }
         }
     }
+
+    private fun describe(e: Exception): String =
+        e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
 }
