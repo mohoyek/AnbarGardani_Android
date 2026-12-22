@@ -5,7 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mohoyek.anbargardani.data.repository.CountRepository
+import com.mohoyek.anbargardani.data.repository.MockPermissionsRepository
+import com.mohoyek.anbargardani.data.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -14,38 +15,56 @@ data class SelectOption(val value: Int, val label: String)
 
 @HiltViewModel
 class SelectViewModel @Inject constructor(
-    private val countRepository: CountRepository
+    private val permissions: MockPermissionsRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
-    val companies = listOf(
-        SelectOption(4, "راینو"),
-        SelectOption(5, "شرکت دوم")
-    )
-    val years = listOf(
-        SelectOption(1404, "1404"),
-        SelectOption(1405, "1405")
-    )
-    val warehouses = listOf(
-        SelectOption(1, "سيلو يک"),
-        SelectOption(2, "سيلو دو"),
-        SelectOption(3, "انبار سوم")
-    )
+    val companies: List<SelectOption> =
+        permissions.companies.map { SelectOption(it.id, it.name) }
 
-    var company by mutableStateOf(companies.first())
+    var years by mutableStateOf<List<SelectOption>>(emptyList())
         private set
-    var year by mutableStateOf(years.first())
-        private set
-    var warehouse by mutableStateOf(warehouses.first())
+    var warehouses by mutableStateOf<List<SelectOption>>(emptyList())
         private set
 
-    fun selectCompany(option: SelectOption) { company = option }
-    fun selectYear(option: SelectOption) { year = option }
-    fun selectWarehouse(option: SelectOption) { warehouse = option }
+    var company by mutableStateOf<SelectOption?>(null)
+        private set
+    var year by mutableStateOf<SelectOption?>(null)
+        private set
+    var warehouse by mutableStateOf<SelectOption?>(null)
+        private set
 
-    fun onContinue(onReady: (company: Int, year: Int, warehouse: Int) -> Unit) {
+    fun selectCompany(option: SelectOption) {
+        if (company == option) return
+        company = option
+        year = null
+        warehouse = null
+        warehouses = emptyList()
+        years = permissions.years(option.value).map { SelectOption(it, it.toString()) }
+    }
+
+    fun selectYear(option: SelectOption) {
+        if (year == option) return
+        year = option
+        warehouse = null
+        val currentCompany = company ?: return
+        warehouses = permissions.warehouses(currentCompany.value, option.value)
+            .map { SelectOption(it.id, it.name) }
+    }
+
+    fun selectWarehouse(option: SelectOption) {
+        warehouse = option
+    }
+
+    fun canContinue(): Boolean = company != null && year != null && warehouse != null
+
+    fun onContinue(onReady: () -> Unit) {
+        val c = company ?: return
+        val y = year ?: return
+        val w = warehouse ?: return
         viewModelScope.launch {
-            countRepository.getOrCreateSession(company.value, year.value, warehouse.value)
-            onReady(company.value, year.value, warehouse.value)
+            settingsRepository.saveSelection(c.value, y.value, w.value)
+            onReady()
         }
     }
 }

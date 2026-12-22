@@ -26,7 +26,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectScreen(
-    onContinue: (company: Int, year: Int, warehouse: Int) -> Unit,
+    onContinue: () -> Unit,
     viewModel: SelectViewModel = hiltViewModel()
 ) {
     Column(
@@ -44,6 +44,7 @@ fun SelectScreen(
             label = "شرکت",
             options = viewModel.companies,
             selected = viewModel.company,
+            enabled = true,
             onSelect = viewModel::selectCompany
         )
 
@@ -51,6 +52,7 @@ fun SelectScreen(
             label = "سال مالی",
             options = viewModel.years,
             selected = viewModel.year,
+            enabled = viewModel.company != null,
             onSelect = viewModel::selectYear
         )
 
@@ -58,20 +60,18 @@ fun SelectScreen(
             label = "انبار",
             options = viewModel.warehouses,
             selected = viewModel.warehouse,
+            enabled = viewModel.year != null,
             onSelect = viewModel::selectWarehouse
         )
 
         Button(
-            onClick = {
-                viewModel.onContinue { company, year, warehouse ->
-                    onContinue(company, year, warehouse)
-                }
-            },
+            onClick = { viewModel.onContinue(onContinue) },
+            enabled = viewModel.canContinue(),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp)
         ) {
-            Text("Continue")
+            Text("ادامه")
         }
     }
 }
@@ -81,32 +81,36 @@ fun SelectScreen(
 private fun OptionDropdown(
     label: String,
     options: List<SelectOption>,
-    selected: SelectOption,
+    selected: SelectOption?,
+    enabled: Boolean,
     onSelect: (SelectOption) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val isOpen = expanded && enabled
 
     ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it }
+        expanded = isOpen,
+        onExpandedChange = { if (enabled) expanded = it }
     ) {
         OutlinedTextField(
-            value = selected.label,
+            value = selected?.label.orEmpty(),
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
+            placeholder = { Text("انتخاب کنید") },
             label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen) },
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = enabled)
         )
         ExposedDropdownMenu(
-            expanded = expanded,
+            expanded = isOpen,
             onDismissRequest = { expanded = false }
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text("[${option.value}] ${option.label}") },
+                    text = { Text(option.label) },
                     onClick = {
                         onSelect(option)
                         expanded = false

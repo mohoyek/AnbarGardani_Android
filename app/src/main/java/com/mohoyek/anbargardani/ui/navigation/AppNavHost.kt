@@ -9,6 +9,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mohoyek.anbargardani.ui.count.CountScreen
 import com.mohoyek.anbargardani.ui.login.LoginScreen
+import com.mohoyek.anbargardani.ui.menu.MenuScreen
 import com.mohoyek.anbargardani.ui.pending.PendingScreen
 import com.mohoyek.anbargardani.ui.products.ProductsScreen
 import com.mohoyek.anbargardani.ui.select.SelectScreen
@@ -24,36 +25,45 @@ fun AppNavHost(
     ) {
         composable("login") {
             LoginScreen(
-                onLoginSuccess = { navController.navigate("select") }
+                onLoginSuccess = {
+                    navController.navigate("select") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                }
             )
         }
         composable("select") {
             SelectScreen(
-                onContinue = { company, year, warehouse ->
-                    navController.navigate("products/$company/$year/$warehouse")
-                }
+                onContinue = { navController.navigate("menu") }
             )
         }
-        composable(
-            route = "products/{company}/{year}/{warehouse}",
-            arguments = listOf(
-                navArgument("company") { type = NavType.StringType },
-                navArgument("year") { type = NavType.StringType },
-                navArgument("warehouse") { type = NavType.StringType }
-            )
-        ) {
-            ProductsScreen(
-                onProductClick = { idKala ->
-                    navController.navigate("count/$idKala")
-                },
+        composable("menu") {
+            MenuScreen(
+                onNewCount = { navController.navigate("products") },
                 onOpenPending = { navController.navigate("pending") },
                 onOpenSettings = { navController.navigate("settings") }
             )
         }
+        composable("products") {
+            ProductsScreen(
+                onBack = { navController.popBackStack() },
+                onProductClick = { idKala ->
+                    navController.navigate("count/$idKala")
+                }
+            )
+        }
         composable(
-            route = "count/{idKala}",
+            route = "count/{idKala}?mode={mode}&lineId={lineId}",
             arguments = listOf(
-                navArgument("idKala") { type = NavType.StringType }
+                navArgument("idKala") { type = NavType.StringType },
+                navArgument("mode") {
+                    type = NavType.StringType
+                    defaultValue = "NEW"
+                },
+                navArgument("lineId") {
+                    type = NavType.StringType
+                    defaultValue = "-1"
+                }
             )
         ) {
             CountScreen(
@@ -62,7 +72,13 @@ fun AppNavHost(
         }
         composable("pending") {
             PendingScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onEdit = { idKala, lineId ->
+                    navController.navigate("count/$idKala?mode=EDIT&lineId=$lineId")
+                },
+                onCount2 = { idKala, lineId ->
+                    navController.navigate("count/$idKala?mode=COUNT2&lineId=$lineId")
+                }
             )
         }
         composable("settings") {

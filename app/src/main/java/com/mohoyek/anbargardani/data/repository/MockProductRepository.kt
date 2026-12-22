@@ -27,6 +27,15 @@ class MockProductRepository @Inject constructor() {
             fiMiangin = 15_800_000.0
         ),
         Product(
+            idKala = 31,
+            codeSpeed = "1004",
+            name = "کیس کامپیوتر یونیکو",
+            vahedMain = "عدد",
+            vahedSub = "کارتن",
+            teadadVahed = 10.0,
+            fiMiangin = 8_500_000.0
+        ),
+        Product(
             idKala = 101,
             codeSpeed = "2031",
             name = "برنج طارم ۱۰ کیلویی",
@@ -52,10 +61,44 @@ class MockProductRepository @Inject constructor() {
             vahedSub = "عدد",
             teadadVahed = 30.0,
             fiMiangin = 95_000.0
+        ),
+        Product(
+            idKala = 104,
+            codeSpeed = "3022",
+            name = "ذرت دامی",
+            vahedMain = "کیلوگرم",
+            vahedSub = "کیسه",
+            teadadVahed = 40.0,
+            fiMiangin = 145_000.0
+        ),
+        Product(
+            idKala = 105,
+            codeSpeed = "3035",
+            name = "یونجه خشک",
+            vahedMain = "کیلوگرم",
+            vahedSub = "کیسه",
+            teadadVahed = 25.0,
+            fiMiangin = 85_000.0
+        ),
+        Product(
+            idKala = 106,
+            codeSpeed = "3040",
+            name = "سبوس گندم",
+            vahedMain = "کیلوگرم",
+            vahedSub = "کیسه",
+            teadadVahed = 50.0,
+            fiMiangin = 62_000.0
+        ),
+        Product(
+            idKala = 107,
+            codeSpeed = "3051",
+            name = "کنجاله سویا",
+            vahedMain = "کیلوگرم",
+            vahedSub = "کیسه",
+            teadadVahed = 50.0,
+            fiMiangin = 210_000.0
         )
     )
 
     fun getProducts(): List<Product> = products
-
-    fun findById(idKala: Int): Product? = products.firstOrNull { it.idKala == idKala }
 }

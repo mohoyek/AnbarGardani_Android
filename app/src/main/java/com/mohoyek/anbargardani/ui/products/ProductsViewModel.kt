@@ -1,21 +1,48 @@
 package com.mohoyek.anbargardani.ui.products
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.mohoyek.anbargardani.data.repository.MockProductRepository
-import com.mohoyek.anbargardani.domain.model.Product
+import androidx.lifecycle.viewModelScope
+import com.mohoyek.anbargardani.data.local.entity.ProductEntity
+import com.mohoyek.anbargardani.data.repository.ProductRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class ProductsViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    productRepository: MockProductRepository
+    private val productRepository: ProductRepository
 ) : ViewModel() {
 
-    val company: Int = savedStateHandle.get<String>("company")?.toIntOrNull() ?: 4
-    val year: Int = savedStateHandle.get<String>("year")?.toIntOrNull() ?: 1405
-    val warehouse: Int = savedStateHandle.get<String>("warehouse")?.toIntOrNull() ?: 1
+    private val query = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = query
 
-    val products: List<Product> = productRepository.getProducts()
+    val products: StateFlow<List<ProductEntity>> =
+        combine(productRepository.observeProducts(), query) { list, q ->
+            val term = q.trim()
+            if (term.isEmpty()) {
+                list
+            } else {
+                list.filter { product ->
+                    product.nameKala?.contains(term, ignoreCase = true) == true ||
+                        product.codeSpeed?.contains(term, ignoreCase = true) == true
+                }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        viewModelScope.launch { productRepository.seedIfNeeded() }
+    }
+
+    fun onQueryChange(value: String) {
+        query.value = value
+    }
+
+    fun refresh() {
+        viewModelScope.launch { productRepository.reseed() }
+    }
 }
