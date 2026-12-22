@@ -92,7 +92,7 @@ fun SettingsScreen(
 
             OutlinedTextField(
                 value = viewModel.server,
-                onValueChange = viewModel::setServer,
+                onValueChange = viewModel::onServerChange,
                 label = { Text("سرور") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()

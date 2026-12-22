@@ -39,7 +39,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setTwoUnitMode(enabled) }
     }
 
-    fun setServer(value: String) {
+    fun onServerChange(value: String) {
         server = value
         viewModelScope.launch { settingsRepository.setServer(value) }
     }
